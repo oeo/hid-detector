@@ -9,17 +9,6 @@ repository = "https://github.com/oeo/hid-detector"
 keywords = ["windows", "hid", "input", "device", "detection"]
 categories = ["os::windows-apis", "hardware-support"]
 
-[dependencies]
-windows = { version = "0.58", features = [
-    "Win32_Foundation",
-    "Win32_UI_Input",
-    "Win32_Devices_HumanInterfaceDevice",
-    "Win32_UI_WindowsAndMessaging",
-    "Win32_System_LibraryLoader",
-    "Win32_Graphics_Gdi",
-    "Win32_Devices_DeviceAndDriverInstallation",
-]}
-
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [
     "Win32_Foundation",

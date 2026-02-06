@@ -23,15 +23,27 @@
 //! }
 //! ```
 
+use std::time::Duration;
+
+#[cfg(windows)]
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+#[cfg(windows)]
+use std::time::Instant;
+#[cfg(windows)]
 use windows::core::*;
+#[cfg(windows)]
 use windows::Win32::Devices::DeviceAndDriverInstallation::*;
+#[cfg(windows)]
 use windows::Win32::Devices::HumanInterfaceDevice::*;
+#[cfg(windows)]
 use windows::Win32::Foundation::*;
+#[cfg(windows)]
 use windows::Win32::Graphics::Gdi::*;
+#[cfg(windows)]
 use windows::Win32::System::LibraryLoader::*;
+#[cfg(windows)]
 use windows::Win32::UI::Input::*;
+#[cfg(windows)]
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Detected input device information
@@ -158,11 +170,19 @@ impl Default for DetectionConfig {
 }
 
 /// Device detector
+#[cfg(windows)]
 pub struct DeviceDetector {
     config: DetectionConfig,
     hwnd: HWND,
 }
 
+#[cfg(not(windows))]
+pub struct DeviceDetector {
+    #[allow(dead_code)]
+    config: DetectionConfig,
+}
+
+#[cfg(windows)]
 impl DeviceDetector {
     /// Create a new device detector with the given configuration
     pub fn new(config: DetectionConfig) -> Result<Self> {
@@ -231,6 +251,28 @@ impl DeviceDetector {
     }
 }
 
+#[cfg(not(windows))]
+impl DeviceDetector {
+    /// Create a new device detector with the given configuration
+    pub fn new(config: DetectionConfig) -> Result<Self, String> {
+        Ok(Self { config })
+    }
+
+    /// Run device detection and return confirmed devices
+    pub fn detect(&self) -> Result<Vec<Device>, String> {
+        Err("Device detection is only supported on Windows".to_string())
+    }
+
+    /// Run device detection with a callback for each detected device
+    pub fn detect_with_callback<F>(&self, _on_device: F) -> Result<Vec<Device>, String>
+    where
+        F: FnMut(&Device),
+    {
+        Err("Device detection is only supported on Windows".to_string())
+    }
+}
+
+#[cfg(windows)]
 impl Drop for DeviceDetector {
     fn drop(&mut self) {
         unsafe {
@@ -241,6 +283,7 @@ impl Drop for DeviceDetector {
 
 // ============ Internal Types ============
 
+#[cfg(windows)]
 #[derive(Debug, Clone)]
 struct DeviceInfo {
     path: String,
@@ -252,6 +295,7 @@ struct DeviceInfo {
     confirmed: bool,
 }
 
+#[cfg(windows)]
 impl DeviceInfo {
     fn to_device(&self) -> Device {
         Device {
@@ -267,6 +311,7 @@ impl DeviceInfo {
 
 // ============ Windows Device Name Lookup ============
 
+#[cfg(windows)]
 fn get_windows_device_name(device_path: &str) -> Option<String> {
     let path = device_path.to_uppercase();
 
@@ -360,6 +405,7 @@ fn get_windows_device_name(device_path: &str) -> Option<String> {
 
 // ============ Window & Input Handling ============
 
+#[cfg(windows)]
 unsafe extern "system" fn wnd_proc(
     hwnd: HWND,
     msg: u32,
@@ -369,6 +415,7 @@ unsafe extern "system" fn wnd_proc(
     DefWindowProcW(hwnd, msg, wparam, lparam)
 }
 
+#[cfg(windows)]
 fn create_window() -> Result<HWND> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
@@ -406,6 +453,7 @@ fn create_window() -> Result<HWND> {
     }
 }
 
+#[cfg(windows)]
 fn register_devices(hwnd: HWND) -> Result<()> {
     let devices = [
         RAWINPUTDEVICE {
@@ -437,6 +485,7 @@ fn register_devices(hwnd: HWND) -> Result<()> {
     unsafe { RegisterRawInputDevices(&devices, std::mem::size_of::<RAWINPUTDEVICE>() as u32) }
 }
 
+#[cfg(windows)]
 fn process_input(hraw: HRAWINPUT) -> Option<(isize, u32)> {
     unsafe {
         let mut size = 0u32;
@@ -485,6 +534,7 @@ fn process_input(hraw: HRAWINPUT) -> Option<(isize, u32)> {
     }
 }
 
+#[cfg(windows)]
 fn get_device_info(handle: HANDLE, dev_type: u32) -> Option<DeviceInfo> {
     unsafe {
         let mut size = 0u32;
@@ -528,6 +578,7 @@ fn get_device_info(handle: HANDLE, dev_type: u32) -> Option<DeviceInfo> {
     }
 }
 
+#[cfg(any(windows, test))]
 fn parse_vid_pid_from_path(path: &str) -> (Option<u16>, Option<u16>) {
     let s = path.to_uppercase();
 
